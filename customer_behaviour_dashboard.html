@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Customer Behaviour Analysis</title>
+<style>
+:root{--bg:#f5f3ee;--surface:#fff;--ink:#16233b;--muted:#5d6b82;--line:#dfe3ea;--bar:#16233b;--accent:#d9921c;--soft:#e9edf4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1727;--surface:#18233a;--ink:#e8edf6;--muted:#9aa8c0;--line:#2a3856;--bar:#7fa6e6;--accent:#f0b04a;--soft:#223152}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:28px 18px 40px}
+h1{font:600 clamp(26px,5vw,38px)/1.15 Georgia,"Times New Roman",serif;margin:0 0 6px}
+h2{font:600 18px Georgia,serif;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 20px;max-width:62ch}
+.note{background:var(--soft);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;font-size:13.5px;margin-bottom:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chips button{font:inherit;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi small{color:var(--muted);display:block}.kpi b{font:600 24px Georgia,serif;display:block;margin-top:4px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.share{display:flex;height:38px;border-radius:6px;overflow:hidden;margin-bottom:10px}
+.share div{display:flex;align-items:center;padding-left:8px;font-size:12.5px;color:#fff;white-space:nowrap;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.row{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.track{background:var(--soft);border-radius:4px;height:14px}.track span{display:block;height:100%;background:var(--bar);border-radius:4px}
+.tag{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);margin-left:6px;color:var(--muted)}
+.tag.High{border-color:var(--accent);color:var(--accent)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500;font-size:13px}td.n,th.n{text-align:right}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}.row{grid-template-columns:70px 1fr auto}}
+</style></head><body><main>
+<h1>Customer Behaviour Analysis</h1>
+<p class="sub">Sales, customer spending and repeat purchases from the sample dataset used in the Python and MongoDB project.</p>
+<div class="note">This page shows the project’s 15 sample purchase records as a fixed snapshot. It is not connected to a live MongoDB database. The numbers match the output of the project’s MongoDB shell scripts and Python program.</div>
+<div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+<section class="kpis" id="kpis"></section>
+<section class="panel"><h2>Where the sales come from</h2><div class="share" id="share"></div><div class="legend" id="legend"></div></section>
+<div class="cols">
+<section class="panel"><h2>Customer spending</h2><div id="cust"></div></section>
+<section class="panel"><h2>Monthly sales</h2><div id="month"></div><h2 style="margin-top:18px">Top 3 products</h2><div id="top"></div></section>
+</div>
+<section class="panel"><h2>Repeat customers</h2><p class="sub" style="margin-bottom:8px" id="rep"></p></section>
+<section class="panel"><h2>Purchase records</h2><div class="scroll"><table><thead><tr><th>Customer</th><th>Product</th><th>Category</th><th>Date</th><th class="n">Amount</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</main>
+<script>
+const D=[["P001", "C001", "Rahul", "Laptop", "Electronics", 55000, "2026-01-10"], ["P002", "C002", "Priya", "Shoes", "Fashion", 3000, "2026-01-12"], ["P003", "C003", "Amit", "Mobile", "Electronics", 25000, "2026-02-03"], ["P004", "C001", "Rahul", "Watch", "Accessories", 4000, "2026-02-15"], ["P005", "C002", "Priya", "Dress", "Fashion", 2500, "2026-03-01"], ["P006", "C004", "Neha", "Headphones", "Electronics", 6000, "2026-01-20"], ["P007", "C004", "Neha", "Handbag", "Accessories", 3500, "2026-02-22"], ["P008", "C005", "Vikas", "Jacket", "Fashion", 4500, "2026-03-05"], ["P009", "C006", "Sneha", "Tablet", "Electronics", 30000, "2026-03-12"], ["P010", "C003", "Amit", "Sunglasses", "Accessories", 2000, "2026-03-18"], ["P011", "C006", "Sneha", "Kurti", "Fashion", 1800, "2026-03-25"], ["P012", "C001", "Rahul", "Smartwatch", "Electronics", 12000, "2026-04-02"], ["P013", "C007", "Karan", "Jeans", "Fashion", 2200, "2026-04-08"], ["P014", "C002", "Priya", "Earbuds", "Electronics", 3500, "2026-04-14"], ["P015", "C008", "Pooja", "Sandals", "Fashion", 1500, "2026-04-20"]].map(r=>({id:r[0],cid:r[1],name:r[2],product:r[3],cat:r[4],amt:r[5],date:r[6]}));
+const COL={Electronics:"#16233b",Fashion:"#d9921c",Accessories:"#3b8f84"};
+const inr=n=>"Rs. "+Math.round(n).toLocaleString("en-IN");
+const $=id=>document.getElementById(id);
+const group=(a,k)=>{const m={};a.forEach(x=>{const g=m[k(x)]??={key:k(x),sum:0,n:0,name:x.name};g.sum+=x.amt;g.n++});return Object.values(m)};
+const bars=(items,fmt)=>{const mx=Math.max(...items.map(i=>i.v),1);return items.map(i=>`<div class="row"><span>${i.l}</span><div class="track"><span style="width:${i.v/mx*100}%"></span></div><span>${fmt(i)}</span></div>`).join("")};
+let sel="All";
+function render(){
+ const d=sel==="All"?D:D.filter(x=>x.cat===sel), total=d.reduce((s,x)=>s+x.amt,0);
+ const cust=group(d,x=>x.cid).sort((a,b)=>b.sum-a.sum), rep=cust.filter(c=>c.n>1).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name));
+ $("kpis").innerHTML=[["Total sales",inr(total)],["Purchases",d.length],["Average order",inr(total/d.length)],["Repeat customers",rep.length+" of "+cust.length]].map(k=>`<div class="kpi"><small>${k[0]}</small><b>${k[1]}</b></div>`).join("");
+ const cats=group(D,x=>x.cat).sort((a,b)=>b.sum-a.sum), all=D.reduce((s,x)=>s+x.amt,0);
+ $("share").innerHTML=cats.map(c=>`<div style="width:${c.sum/all*100}%;background:${COL[c.key]}" title="${c.key}">${c.sum/all>.08?Math.round(c.sum/all*100)+"%":""}</div>`).join("");
+ $("legend").innerHTML=cats.map(c=>`<span><i style="background:${COL[c.key]}"></i>${c.key} ${inr(c.sum)}</span>`).join("");
+ $("cust").innerHTML=bars(cust.map(c=>({l:c.name,v:c.sum,n:c.n,sum:c.sum})),i=>inr(i.sum)+`<span class="tag ${i.sum>=5e4?"High":""}">${i.sum>=5e4?"High":i.sum>=1e4?"Medium":"Low"}</span>`);
+ const mon=group(d,x=>x.date.slice(0,7)).sort((a,b)=>a.key.localeCompare(b.key));
+ $("month").innerHTML=bars(mon.map(m=>({l:m.key,v:m.sum,sum:m.sum})),i=>inr(i.sum));
+ $("top").innerHTML=[...d].sort((a,b)=>b.amt-a.amt).slice(0,3).map(x=>`<div class="row" style="grid-template-columns:1fr auto"><span>${x.product} <span class="tag">${x.name}</span></span><span>${inr(x.amt)}</span></div>`).join("");
+ $("rep").textContent=rep.length?rep.map(c=>c.name+" ("+c.n+" purchases)").join(", "):"No repeat customers in this category.";
+ $("rows").innerHTML=[...d].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${x.name}</td><td>${x.product}</td><td>${x.cat}</td><td>${x.date}</td><td class="n">${inr(x.amt)}</td></tr>`).join("");
+ document.querySelectorAll("#chips button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===sel));
+}
+$("chips").innerHTML=["All","Electronics","Fashion","Accessories"].map(c=>`<button data-c="${c}">${c}</button>`).join("");
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){sel=b.dataset.c;render()}});
+render();
+</script></body></html>
